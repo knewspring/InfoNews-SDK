@@ -1,0 +1,283 @@
+/**
+ * Any CSS included here will be global. The classic template
+ * bundles Infima by default. Infima is a CSS framework designed to
+ * work well for content-centric websites.
+ */
+
+/* You can override the default Infima variables here. */
+:root {
+  --ifm-color-primary: #2e8555;
+  --ifm-color-primary-dark: #29784c;
+  --ifm-color-primary-darker: #277148;
+  --ifm-color-primary-darkest: #205d3b;
+  --ifm-color-primary-light: #33925d;
+  --ifm-color-primary-lighter: #359962;
+  --ifm-color-primary-lightest: #3cad6e;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+}
+
+/* For readability concerns, you should choose a lighter palette in dark mode. */
+[data-theme='dark'] {
+  --ifm-color-primary: #25c2a0;
+  --ifm-color-primary-dark: #21af90;
+  --ifm-color-primary-darker: #1fa588;
+  --ifm-color-primary-darkest: #1a8870;
+  --ifm-color-primary-light: #29d5b0;
+  --ifm-color-primary-lighter: #32d8b4;
+  --ifm-color-primary-lightest: #4fddbf;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+}
+
+/* Custom styles for InfoNews SDK */
+.platformCard {
+  height: 100%;
+  transition: transform 0.2s ease-in-out;
+}
+
+.platformCard:hover {
+  transform: translateY(-4px);
+}
+
+.platformTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.platformIcon {
+  font-size: 1.5rem;
+}
+
+/* Code block styling */
+.prism-code {
+  border-radius: 8px;
+}
+
+/* Custom button styles */
+.button--primary {
+  background-color: var(--ifm-color-primary);
+  border-color: var(--ifm-color-primary);
+}
+
+.button--primary:hover {
+  background-color: var(--ifm-color-primary-dark);
+  border-color: var(--ifm-color-primary-dark);
+}
+
+/* Hero section styling */
+.hero--primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.hero__title {
+  font-size: 3rem;
+  font-weight: 700;
+}
+
+.hero__subtitle {
+  font-size: 1.25rem;
+  opacity: 0.9;
+}
+
+/* Feature section styling */
+.features {
+  padding: 4rem 0;
+}
+
+.featureSvg {
+  height: 200px;
+  width: 200px;
+}
+
+/* Platform cards styling */
+.platformCard .card__header {
+  text-align: center;
+  padding-bottom: 0;
+}
+
+.platformCard .card__body {
+  text-align: center;
+}
+
+.platformCard .card__footer {
+  padding-top: 0;
+}
+
+/* Responsive design */
+@media (max-width: 996px) {
+  .hero__title {
+    font-size: 2rem;
+  }
+  
+  .hero__subtitle {
+    font-size: 1rem;
+  }
+  
+  .featureSvg {
+    height: 150px;
+    width: 150px;
+  }
+}
+
+/* Dark mode adjustments */
+[data-theme='dark'] .hero--primary {
+  background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--ifm-background-color);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ifm-color-primary);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ifm-color-primary-dark);
+}
+
+/* Code syntax highlighting improvements */
+.token.comment {
+  color: #6a9955;
+  font-style: italic;
+}
+
+.token.keyword {
+  color: #569cd6;
+  font-weight: bold;
+}
+
+.token.string {
+  color: #ce9178;
+}
+
+.token.number {
+  color: #b5cea8;
+}
+
+.token.operator {
+  color: #d4d4d4;
+}
+
+/* Table styling */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+}
+
+th, td {
+  border: 1px solid var(--ifm-table-border-color);
+  padding: 0.75rem;
+  text-align: left;
+}
+
+th {
+  background-color: var(--ifm-table-head-background);
+  font-weight: bold;
+}
+
+/* Alert styling */
+.alert {
+  border-radius: 8px;
+  border-left: 4px solid;
+}
+
+.alert--info {
+  border-left-color: #2196f3;
+}
+
+.alert--success {
+  border-left-color: #4caf50;
+}
+
+.alert--warning {
+  border-left-color: #ff9800;
+}
+
+.alert--danger {
+  border-left-color: #f44336;
+}
+
+/* Badge styling */
+.badge {
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+}
+
+/* Tabs styling */
+.tabs {
+  border-bottom: 1px solid var(--ifm-tabs-border-color);
+}
+
+.tabs__item {
+  border-radius: 8px 8px 0 0;
+  margin-right: 0.25rem;
+}
+
+.tabs__item--active {
+  background-color: var(--ifm-tabs-color-active);
+  color: var(--ifm-tabs-color-active);
+}
+
+/* Footer styling */
+.footer {
+  background-color: var(--ifm-footer-background-color);
+  border-top: 1px solid var(--ifm-footer-border-color);
+}
+
+/* Navigation styling */
+.navbar {
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.navbar__brand {
+  font-weight: 700;
+}
+
+/* Sidebar styling */
+.menu__link {
+  border-radius: 4px;
+  margin: 0.125rem 0;
+}
+
+.menu__link--active {
+  background-color: var(--ifm-menu-color-background-active);
+}
+
+/* Search styling */
+.DocSearch-Button {
+  border-radius: 8px;
+  border: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.DocSearch-Button:hover {
+  border-color: var(--ifm-color-primary);
+}
+
+/* Print styles */
+@media print {
+  .navbar,
+  .footer,
+  .pagination-nav,
+  .theme-edit-this-page {
+    display: none !important;
+  }
+  
+  .main-wrapper {
+    margin: 0 !important;
+  }
+}
+
+
+
+

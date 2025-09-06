@@ -1,0 +1,2026 @@
+openapi: 3.0.0
+info:
+  contact:
+    email: support@infonews.com
+    name: InfoNews Team
+  description: |
+    InfoNews是一个高性能的新闻聚合和分发平台API服务。
+
+    该API提供以下主要功能：
+    - 新闻文章的获取、搜索和管理
+    - 新闻源和频道的管理
+    - 实时统计信息
+    - 高性能搜索功能
+
+    ## 认证
+    所有API调用必须通过API Key进行认证，请在请求头中添加 `X-API-Key`。
+
+    ## 速率限制
+    每个API Key每分钟最多1000次请求，超出限制将返回429状态码。
+
+    ## 响应格式
+    所有API响应均采用JSON格式，包含标准HTTP状态码和统一的响应结构。
+
+    ## 分页
+    支持分页的接口使用 `page` 和 `limit` 参数，响应中包含分页元数据。
+
+    ## 版本控制
+    当前API版本为v1，通过路径前缀 `/api/v1` 标识。
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  title: InfoNews API
+  version: 1.0.0
+servers:
+- description: 本地开发环境
+  url: http://localhost:8080
+- description: 生产环境
+  url: https://api.infonews.com
+security:
+- ApiKeyAuth: []
+tags:
+- description: 新闻文章的获取、搜索和管理
+  name: 文章管理
+- description: 新闻源的管理和查询
+  name: 新闻源管理
+- description: 新闻频道的管理和查询
+  name: 频道管理
+- description: 系统统计数据的查询
+  name: 统计信息
+- description: 系统健康状态检查
+  name: 系统状态
+- description: 系统监控指标
+  name: 系统监控
+- description: 用户偏好设置管理
+  name: 用户偏好
+- description: 基于用户偏好的个性化内容推荐
+  name: 个性化推荐
+- description: 用户行为反馈收集
+  name: 用户反馈
+- description: 地域信息管理
+  name: 地域管理
+- description: 语言信息管理
+  name: 语言管理
+paths:
+  /health:
+    get:
+      description: 检查API服务的健康状态
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/_health_get_200_response'
+          description: 服务正常
+          headers:
+            X-Request-Id:
+              description: 请求唯一标识符
+              explode: false
+              schema:
+                type: string
+              style: simple
+      security: []
+      summary: 健康检查
+      tags:
+      - 系统状态
+  /api/v1/articles:
+    get:
+      description: "获取新闻文章列表，支持分页、筛选和排序。\n\n支持以下筛选条件：\n- channel_id: 按频道筛选\n- category:\
+        \ 按分类筛选  \n- language: 按语言筛选\n- page: 页码（默认1）\n- limit: 每页数量（默认20，最大100）\n"
+      parameters:
+      - description: 页码
+        explode: true
+        in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          type: integer
+        style: form
+      - description: 每页数量
+        explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          type: integer
+        style: form
+      - description: 频道ID
+        explode: true
+        in: query
+        name: channel_id
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: 文章分类
+        explode: true
+        in: query
+        name: category
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: 文章语言
+        explode: true
+        in: query
+        name: language
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: 排序字段
+        explode: true
+        in: query
+        name: sort
+        required: false
+        schema:
+          default: published_at
+          enum:
+          - published_at
+          - created_at
+          - title
+          type: string
+        style: form
+      - description: 排序方向
+        explode: true
+        in: query
+        name: order
+        required: false
+        schema:
+          default: desc
+          enum:
+          - asc
+          - desc
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleListResponse'
+          description: 成功获取文章列表
+          headers:
+            X-Request-Id:
+              description: 请求唯一标识符
+              explode: false
+              schema:
+                type: string
+              style: simple
+            X-RateLimit-Limit:
+              description: 速率限制总数
+              explode: false
+              schema:
+                type: integer
+              style: simple
+            X-RateLimit-Remaining:
+              description: 剩余请求数
+              explode: false
+              schema:
+                type: integer
+              style: simple
+            X-RateLimit-Reset:
+              description: 重置时间戳
+              explode: false
+              schema:
+                type: integer
+              style: simple
+            X-API-Version:
+              description: API版本
+              explode: false
+              schema:
+                type: string
+              style: simple
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 未授权
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 请求过于频繁
+          headers:
+            Retry-After:
+              description: 重试等待时间（秒）
+              explode: false
+              schema:
+                type: integer
+              style: simple
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 服务器内部错误
+      summary: 获取文章列表
+      tags:
+      - 文章管理
+  /api/v1/articles/{id}:
+    get:
+      description: 根据文章ID获取单篇文章的详细信息
+      parameters:
+      - description: 文章ID
+        explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleResponse'
+          description: 成功获取文章
+          headers:
+            X-Request-Id:
+              description: 请求唯一标识符
+              explode: false
+              schema:
+                type: string
+              style: simple
+            X-API-Version:
+              description: API版本
+              explode: false
+              schema:
+                type: string
+              style: simple
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 未授权
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 文章不存在
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 服务器内部错误
+      summary: 获取单篇文章
+      tags:
+      - 文章管理
+  /api/v1/articles/search:
+    get:
+      description: |
+        使用全文搜索功能搜索文章。
+
+        支持以下搜索参数：
+        - q: 搜索关键词
+        - channel_id: 按频道筛选
+        - category: 按分类筛选
+        - language: 按语言筛选
+        - start_date: 开始日期（YYYY-MM-DD）
+        - end_date: 结束日期（YYYY-MM-DD）
+        - page: 页码
+        - limit: 每页数量
+      parameters:
+      - description: 搜索关键词
+        explode: true
+        in: query
+        name: q
+        required: true
+        schema:
+          type: string
+        style: form
+      - description: 频道ID
+        explode: true
+        in: query
+        name: channel_id
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: 文章分类
+        explode: true
+        in: query
+        name: category
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: 文章语言
+        explode: true
+        in: query
+        name: language
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: 开始日期
+        explode: true
+        in: query
+        name: start_date
+        required: false
+        schema:
+          format: date
+          type: string
+        style: form
+      - description: 结束日期
+        explode: true
+        in: query
+        name: end_date
+        required: false
+        schema:
+          format: date
+          type: string
+        style: form
+      - description: 页码
+        explode: true
+        in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          type: integer
+        style: form
+      - description: 每页数量
+        explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          type: integer
+        style: form
+      - description: 排序字段
+        explode: true
+        in: query
+        name: sort
+        required: false
+        schema:
+          default: relevance
+          enum:
+          - relevance
+          - published_at
+          - created_at
+          type: string
+        style: form
+      - description: 排序方向
+        explode: true
+        in: query
+        name: order
+        required: false
+        schema:
+          default: desc
+          enum:
+          - asc
+          - desc
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleSearchResponse'
+          description: 成功搜索文章
+          headers:
+            X-Request-Id:
+              description: 请求唯一标识符
+              explode: false
+              schema:
+                type: string
+              style: simple
+            X-API-Version:
+              description: API版本
+              explode: false
+              schema:
+                type: string
+              style: simple
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 请求参数错误
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 未授权
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 请求过于频繁
+          headers:
+            Retry-After:
+              description: 重试等待时间（秒）
+              explode: false
+              schema:
+                type: integer
+              style: simple
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 服务器内部错误
+      summary: 搜索文章
+      tags:
+      - 文章管理
+  /api/v1/sources:
+    get:
+      description: 获取所有新闻源的信息
+      parameters:
+      - description: 页码
+        explode: true
+        in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          type: integer
+        style: form
+      - description: 每页数量
+        explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          type: integer
+        style: form
+      - description: 新闻源分类
+        explode: true
+        in: query
+        name: category
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: 新闻源语言
+        explode: true
+        in: query
+        name: language
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: 新闻源国家
+        explode: true
+        in: query
+        name: country
+        required: false
+        schema:
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceListResponse'
+          description: 成功获取新闻源列表
+          headers:
+            X-Request-Id:
+              description: 请求唯一标识符
+              explode: false
+              schema:
+                type: string
+              style: simple
+            X-API-Version:
+              description: API版本
+              explode: false
+              schema:
+                type: string
+              style: simple
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 未授权
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 服务器内部错误
+      summary: 获取新闻源列表
+      tags:
+      - 新闻源管理
+  /api/v1/sources/{id}:
+    get:
+      description: 根据新闻源ID获取详细信息
+      parameters:
+      - description: 新闻源ID
+        explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceResponse'
+          description: 成功获取新闻源
+          headers:
+            X-Request-Id:
+              description: 请求唯一标识符
+              explode: false
+              schema:
+                type: string
+              style: simple
+            X-API-Version:
+              description: API版本
+              explode: false
+              schema:
+                type: string
+              style: simple
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 未授权
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 新闻源不存在
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 服务器内部错误
+      summary: 获取单个新闻源
+      tags:
+      - 新闻源管理
+  /api/v1/channels:
+    get:
+      description: 获取所有频道的信息
+      parameters:
+      - description: 页码
+        explode: true
+        in: query
+        name: page
+        required: false
+        schema:
+          default: 1
+          minimum: 1
+          type: integer
+        style: form
+      - description: 每页数量
+        explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          type: integer
+        style: form
+      - description: 新闻源ID
+        explode: true
+        in: query
+        name: source_id
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: 频道分类
+        explode: true
+        in: query
+        name: category
+        required: false
+        schema:
+          type: string
+        style: form
+      - description: 频道语言
+        explode: true
+        in: query
+        name: language
+        required: false
+        schema:
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelListResponse'
+          description: 成功获取频道列表
+          headers:
+            X-Request-Id:
+              description: 请求唯一标识符
+              explode: false
+              schema:
+                type: string
+              style: simple
+            X-API-Version:
+              description: API版本
+              explode: false
+              schema:
+                type: string
+              style: simple
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 未授权
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 服务器内部错误
+      summary: 获取频道列表
+      tags:
+      - 频道管理
+  /api/v1/channels/{id}:
+    get:
+      description: 根据频道ID获取详细信息
+      parameters:
+      - description: 频道ID
+        explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelResponse'
+          description: 成功获取频道
+          headers:
+            X-Request-Id:
+              description: 请求唯一标识符
+              explode: false
+              schema:
+                type: string
+              style: simple
+            X-API-Version:
+              description: API版本
+              explode: false
+              schema:
+                type: string
+              style: simple
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 未授权
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 频道不存在
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 服务器内部错误
+      summary: 获取单个频道
+      tags:
+      - 频道管理
+  /api/v1/stats:
+    get:
+      description: 获取系统的统计信息，包括文章数量、新闻源数量、频道数量等
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatsResponse'
+          description: 成功获取统计信息
+          headers:
+            X-Request-Id:
+              description: 请求唯一标识符
+              explode: false
+              schema:
+                type: string
+              style: simple
+            X-API-Version:
+              description: API版本
+              explode: false
+              schema:
+                type: string
+              style: simple
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 未授权
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: 服务器内部错误
+      summary: 获取统计信息
+      tags:
+      - 统计信息
+  /metrics:
+    get:
+      description: 获取Prometheus格式的系统指标数据
+      responses:
+        "200":
+          content:
+            text/plain:
+              schema:
+                type: string
+          description: 成功获取指标数据
+      security: []
+      summary: Prometheus指标
+      tags:
+      - 系统监控
+  /api/v1/users/{id}/preferences:
+    get:
+      description: 获取指定用户的偏好设置，包括语言、翻译模式、地域等
+      parameters:
+      - description: 用户ID
+        explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferences'
+          description: 成功获取用户偏好
+        "404":
+          description: 用户不存在
+        "500":
+          description: 服务器内部错误
+      summary: 获取用户偏好设置
+      tags:
+      - 用户偏好
+    put:
+      description: 更新指定用户的偏好设置
+      parameters:
+      - description: 用户ID
+        explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPreferencesUpdate'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPreferences'
+          description: 成功更新用户偏好
+        "400":
+          description: 请求参数错误
+        "404":
+          description: 用户不存在
+        "500":
+          description: 服务器内部错误
+      summary: 更新用户偏好设置
+      tags:
+      - 用户偏好
+  /api/v1/users/{id}/feed:
+    get:
+      description: |
+        根据用户偏好获取个性化的文章推荐列表
+
+        支持以下参数：
+        - limit: 每页数量
+        - offset: 偏移量
+        - include_translations: 是否包含翻译内容
+        - diversity: 多样性控制
+      parameters:
+      - description: 用户ID
+        explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      - description: 每页数量
+        explode: true
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 20
+          maximum: 100
+          minimum: 1
+          type: integer
+        style: form
+      - description: 偏移量
+        explode: true
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          type: integer
+        style: form
+      - description: 是否包含翻译内容
+        explode: true
+        in: query
+        name: include_translations
+        required: false
+        schema:
+          default: true
+          type: boolean
+        style: form
+      - description: 多样性控制
+        explode: true
+        in: query
+        name: diversity
+        required: false
+        schema:
+          default: medium
+          enum:
+          - low
+          - medium
+          - high
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/_api_v1_users__id__feed_get_200_response'
+          description: 成功获取个性化推荐
+        "404":
+          description: 用户不存在
+        "500":
+          description: 服务器内部错误
+      summary: 获取用户个性化文章推荐
+      tags:
+      - 个性化推荐
+  /api/v1/articles/{id}/translations:
+    get:
+      description: 获取指定文章的所有可用翻译版本
+      parameters:
+      - description: 文章ID
+        explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/_api_v1_articles__id__translations_get_200_response'
+          description: 成功获取翻译列表
+        "404":
+          description: 文章不存在
+        "500":
+          description: 服务器内部错误
+      summary: 获取文章翻译列表
+      tags:
+      - 文章管理
+  /api/v1/articles/{id}/translate:
+    post:
+      description: |
+        将文章翻译为指定语言
+
+        支持以下翻译模式：
+        - title_only: 仅翻译标题
+        - content_only: 仅翻译内容
+        - full: 完整翻译（标题+内容+摘要）
+      parameters:
+      - description: 文章ID
+        explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: uuid
+          type: string
+        style: simple
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/_api_v1_articles__id__translate_post_request'
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/_api_v1_articles__id__translate_post_202_response'
+          description: 翻译任务已提交
+        "400":
+          description: 请求参数错误
+        "404":
+          description: 文章不存在
+        "500":
+          description: 服务器内部错误
+      summary: 翻译文章
+      tags:
+      - 文章管理
+  /api/v1/feedback:
+    post:
+      description: |
+        记录用户的行为事件，用于个性化推荐
+
+        支持的事件类型：
+        - view: 查看文章
+        - click: 点击文章
+        - like: 点赞文章
+        - share: 分享文章
+        - bookmark: 收藏文章
+        - follow: 关注频道/源
+        - block: 屏蔽内容
+        - search: 搜索行为
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserEventRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/_api_v1_feedback_post_200_response'
+          description: 成功记录反馈
+        "400":
+          description: 请求参数错误
+        "500":
+          description: 服务器内部错误
+      summary: 提交用户行为反馈
+      tags:
+      - 用户反馈
+  /api/v1/regions:
+    get:
+      description: 获取系统支持的所有地域信息
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/_api_v1_regions_get_200_response'
+          description: 成功获取地域列表
+      summary: 获取支持的地域列表
+      tags:
+      - 地域管理
+  /api/v1/languages:
+    get:
+      description: 获取系统支持的所有语言信息
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/_api_v1_languages_get_200_response'
+          description: 成功获取语言列表
+      summary: 获取支持的语言列表
+      tags:
+      - 语言管理
+components:
+  schemas:
+    BaseResponse:
+      properties:
+        request_id:
+          description: 请求唯一标识符
+          type: string
+        timestamp:
+          description: 响应时间戳
+          format: date-time
+          type: string
+      type: object
+    PageMeta:
+      properties:
+        page:
+          description: 当前页码
+          minimum: 1
+          type: integer
+        limit:
+          description: 每页数量
+          minimum: 1
+          type: integer
+        total:
+          description: 总记录数
+          minimum: 0
+          type: integer
+        pages:
+          description: 总页数
+          minimum: 1
+          type: integer
+      required:
+      - limit
+      - page
+      - pages
+      - total
+      type: object
+    Error:
+      properties:
+        code:
+          description: 错误代码
+          example: INVALID_ARGUMENT
+          type: string
+        message:
+          description: 错误描述
+          example: 请求参数无效
+          type: string
+        request_id:
+          description: 请求唯一标识符
+          type: string
+        details:
+          description: 错误详情
+          type: object
+        timestamp:
+          description: 错误发生时间
+          format: date-time
+          type: string
+      required:
+      - code
+      - message
+      - request_id
+      type: object
+    ArticleListResponse:
+      allOf:
+      - $ref: '#/components/schemas/BaseResponse'
+      - properties:
+          data:
+            items:
+              $ref: '#/components/schemas/Article'
+            type: array
+          meta:
+            $ref: '#/components/schemas/PageMeta'
+        required:
+        - data
+        - meta
+        type: object
+    ArticleResponse:
+      allOf:
+      - $ref: '#/components/schemas/BaseResponse'
+      - properties:
+          data:
+            $ref: '#/components/schemas/Article'
+        required:
+        - data
+        type: object
+    ArticleSearchResponse:
+      allOf:
+      - $ref: '#/components/schemas/BaseResponse'
+      - properties:
+          data:
+            items:
+              $ref: '#/components/schemas/Article'
+            type: array
+          meta:
+            $ref: '#/components/schemas/PageMeta'
+          query:
+            description: 搜索关键词
+            type: string
+        required:
+        - data
+        - meta
+        - query
+        type: object
+    SourceListResponse:
+      allOf:
+      - $ref: '#/components/schemas/BaseResponse'
+      - properties:
+          data:
+            items:
+              $ref: '#/components/schemas/Source'
+            type: array
+          meta:
+            $ref: '#/components/schemas/PageMeta'
+        required:
+        - data
+        - meta
+        type: object
+    SourceResponse:
+      allOf:
+      - $ref: '#/components/schemas/BaseResponse'
+      - properties:
+          data:
+            $ref: '#/components/schemas/Source'
+        required:
+        - data
+        type: object
+    ChannelListResponse:
+      allOf:
+      - $ref: '#/components/schemas/BaseResponse'
+      - properties:
+          data:
+            items:
+              $ref: '#/components/schemas/Channel'
+            type: array
+          meta:
+            $ref: '#/components/schemas/PageMeta'
+        required:
+        - data
+        - meta
+        type: object
+    ChannelResponse:
+      allOf:
+      - $ref: '#/components/schemas/BaseResponse'
+      - properties:
+          data:
+            $ref: '#/components/schemas/Channel'
+        required:
+        - data
+        type: object
+    StatsResponse:
+      allOf:
+      - $ref: '#/components/schemas/BaseResponse'
+      - properties:
+          data:
+            $ref: '#/components/schemas/Stats'
+        required:
+        - data
+        type: object
+    Article:
+      properties:
+        id:
+          description: 文章唯一标识符
+          format: uuid
+          type: string
+        title:
+          description: 文章标题
+          type: string
+        content:
+          description: 文章内容摘要
+          type: string
+        url:
+          description: 文章原始链接
+          type: string
+        author:
+          description: 文章作者
+          type: string
+        category:
+          description: 文章分类
+          type: string
+        language:
+          description: 文章语言
+          type: string
+        published_at:
+          description: 文章发布时间
+          format: date-time
+          type: string
+        created_at:
+          description: 记录创建时间
+          format: date-time
+          type: string
+        updated_at:
+          description: 记录更新时间
+          format: date-time
+          type: string
+        channel_id:
+          description: 所属频道ID
+          format: uuid
+          type: string
+        channel:
+          $ref: '#/components/schemas/Channel'
+        source_id:
+          description: 新闻源ID
+          format: uuid
+          type: string
+        source:
+          $ref: '#/components/schemas/Source'
+        tags:
+          description: 文章标签
+          items:
+            type: string
+          type: array
+        summary:
+          description: 文章摘要
+          type: string
+        image_url:
+          description: 文章配图URL
+          type: string
+        region_codes:
+          description: 文章可见地区
+          example:
+          - CN
+          - US
+          items:
+            type: string
+          type: array
+        primary_language:
+          description: 文章主要语言
+          example: zh-CN
+          type: string
+        topic_tags:
+          description: 主题标签
+          example:
+          - technology
+          - AI
+          items:
+            type: string
+          type: array
+        quality_score:
+          description: 文章质量分数
+          example: 0.85
+          format: float
+          type: number
+        geo_visibility_policy:
+          description: 地理可见性策略
+          enum:
+          - public
+          - region_only
+          - whitelist
+          - blacklist
+          example: public
+          type: string
+      required:
+      - content
+      - created_at
+      - id
+      - published_at
+      - title
+      - url
+      type: object
+    Source:
+      properties:
+        id:
+          description: 新闻源唯一标识符
+          type: string
+        name:
+          description: 新闻源名称
+          type: string
+        url:
+          description: 新闻源网站URL
+          type: string
+        description:
+          description: 新闻源描述
+          type: string
+        language:
+          description: 新闻源主要语言
+          type: string
+        country:
+          description: 新闻源所在国家
+          type: string
+        category:
+          description: 新闻源分类
+          type: string
+        is_active:
+          description: 是否激活
+          type: boolean
+        created_at:
+          description: 记录创建时间
+          format: date-time
+          type: string
+        updated_at:
+          description: 记录更新时间
+          format: date-time
+          type: string
+      required:
+      - created_at
+      - id
+      - name
+      - url
+      type: object
+    Channel:
+      properties:
+        id:
+          description: 频道唯一标识符
+          type: string
+        name:
+          description: 频道名称
+          type: string
+        description:
+          description: 频道描述
+          type: string
+        source_id:
+          description: 所属新闻源ID
+          type: string
+        source:
+          $ref: '#/components/schemas/Source'
+        category:
+          description: 频道分类
+          type: string
+        language:
+          description: 频道语言
+          type: string
+        is_active:
+          description: 是否激活
+          type: boolean
+        created_at:
+          description: 记录创建时间
+          format: date-time
+          type: string
+        updated_at:
+          description: 记录更新时间
+          format: date-time
+          type: string
+      required:
+      - created_at
+      - id
+      - name
+      - source_id
+      type: object
+    Stats:
+      properties:
+        total_articles:
+          description: 总文章数
+          type: integer
+        total_sources:
+          description: 总新闻源数
+          type: integer
+        total_channels:
+          description: 总频道数
+          type: integer
+        articles_today:
+          description: 今日新增文章数
+          type: integer
+        last_updated:
+          description: 最后更新时间
+          format: date-time
+          type: string
+      required:
+      - articles_today
+      - last_updated
+      - total_articles
+      - total_channels
+      - total_sources
+      type: object
+    UserPreferences:
+      example:
+        preferred_languages:
+        - zh-CN
+        - en
+        - ja
+        translation_mode: best_available
+        timezone: Asia/Shanghai
+        created_at: 2000-01-23T04:56:07.000+00:00
+        push_channels:
+        - email
+        - webhook
+        blocked_sources:
+        - source1
+        - source2
+        push_enabled: true
+        updated_at: 2000-01-23T04:56:07.000+00:00
+        user_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        quiet_hours_start: 22:00:00
+        blocked_topics:
+        - politics
+        - gossip
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        interests:
+        - technology
+        - business
+        - sports
+        region_code: CN
+        quiet_hours_end: 08:00:00
+      properties:
+        id:
+          description: 偏好设置ID
+          format: uuid
+          type: string
+        user_id:
+          description: 用户ID
+          format: uuid
+          type: string
+        preferred_languages:
+          description: 首选语言列表（按优先级排序）
+          example:
+          - zh-CN
+          - en
+          - ja
+          items:
+            type: string
+          type: array
+        translation_mode:
+          description: 翻译模式
+          enum:
+          - original_only
+          - translated_only
+          - best_available
+          - side_by_side
+          example: best_available
+          type: string
+        region_code:
+          description: 用户所在地区
+          example: CN
+          type: string
+        timezone:
+          description: 用户时区
+          example: Asia/Shanghai
+          type: string
+        quiet_hours_start:
+          description: 安静时段开始时间
+          example: 22:00:00
+          format: time
+          type: string
+        quiet_hours_end:
+          description: 安静时段结束时间
+          example: 08:00:00
+          format: time
+          type: string
+        push_enabled:
+          description: 是否启用推送
+          example: true
+          type: boolean
+        push_channels:
+          description: 推送渠道
+          example:
+          - email
+          - webhook
+          items:
+            type: string
+          type: array
+        interests:
+          description: 用户兴趣标签
+          example:
+          - technology
+          - business
+          - sports
+          items:
+            type: string
+          type: array
+        blocked_topics:
+          description: 屏蔽的主题
+          example:
+          - politics
+          - gossip
+          items:
+            type: string
+          type: array
+        blocked_sources:
+          description: 屏蔽的新闻源
+          example:
+          - source1
+          - source2
+          items:
+            type: string
+          type: array
+        created_at:
+          description: 创建时间
+          format: date-time
+          type: string
+        updated_at:
+          description: 更新时间
+          format: date-time
+          type: string
+      required:
+      - id
+      - preferred_languages
+      - region_code
+      - translation_mode
+      - user_id
+      type: object
+    UserPreferencesUpdate:
+      example:
+        preferred_languages:
+        - preferred_languages
+        - preferred_languages
+        translation_mode: original_only
+        push_enabled: true
+        timezone: timezone
+        quiet_hours_start: quiet_hours_start
+        blocked_topics:
+        - blocked_topics
+        - blocked_topics
+        push_channels:
+        - push_channels
+        - push_channels
+        interests:
+        - interests
+        - interests
+        region_code: region_code
+        quiet_hours_end: quiet_hours_end
+        blocked_sources:
+        - blocked_sources
+        - blocked_sources
+      properties:
+        preferred_languages:
+          description: 首选语言列表
+          items:
+            type: string
+          type: array
+        translation_mode:
+          description: 翻译模式
+          enum:
+          - original_only
+          - translated_only
+          - best_available
+          - side_by_side
+          type: string
+        region_code:
+          description: 用户所在地区
+          type: string
+        timezone:
+          description: 用户时区
+          type: string
+        quiet_hours_start:
+          description: 安静时段开始时间
+          format: time
+          type: string
+        quiet_hours_end:
+          description: 安静时段结束时间
+          format: time
+          type: string
+        push_enabled:
+          description: 是否启用推送
+          type: boolean
+        push_channels:
+          description: 推送渠道
+          items:
+            type: string
+          type: array
+        interests:
+          description: 用户兴趣标签
+          items:
+            type: string
+          type: array
+        blocked_topics:
+          description: 屏蔽的主题
+          items:
+            type: string
+          type: array
+        blocked_sources:
+          description: 屏蔽的新闻源
+          items:
+            type: string
+          type: array
+      type: object
+    ArticleWithTranslation:
+      allOf:
+      - $ref: '#/components/schemas/Article'
+      - properties:
+          translation:
+            $ref: '#/components/schemas/ArticleTranslation'
+          relevance_score:
+            description: 相关性分数
+            example: 0.85
+            format: float
+            type: number
+          display_language:
+            description: 显示语言
+            example: zh-CN
+            type: string
+        type: object
+    ArticleTranslation:
+      example:
+        article_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        summary: summary
+        language_code: en
+        updated_at: 2000-01-23T04:56:07.000+00:00
+        translated_at: 2000-01-23T04:56:07.000+00:00
+        translator: translator
+        quality_score: 0.85
+        created_at: 2000-01-23T04:56:07.000+00:00
+        id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        title: title
+        content: content
+        tags:
+        - tags
+        - tags
+      properties:
+        id:
+          description: 翻译ID
+          format: uuid
+          type: string
+        article_id:
+          description: 原文文章ID
+          format: uuid
+          type: string
+        language_code:
+          description: 语言代码
+          example: en
+          type: string
+        title:
+          description: 翻译后的标题
+          type: string
+        content:
+          description: 翻译后的内容
+          type: string
+        summary:
+          description: 翻译后的摘要
+          type: string
+        tags:
+          description: 翻译后的标签
+          items:
+            type: string
+          type: array
+        translated_at:
+          description: 翻译时间
+          format: date-time
+          type: string
+        translator:
+          description: 翻译器标识
+          type: string
+        quality_score:
+          description: 翻译质量分数
+          example: 0.85
+          format: float
+          type: number
+        created_at:
+          description: 创建时间
+          format: date-time
+          type: string
+        updated_at:
+          description: 更新时间
+          format: date-time
+          type: string
+      required:
+      - article_id
+      - content
+      - id
+      - language_code
+      - title
+      type: object
+    UserEventRequest:
+      example:
+        article_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        language_code: language_code
+        event_type: view
+        user_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        session_id: session_id
+        event_data:
+          search_query: AI technology
+          search_results_count: 25
+        ip_address: ip_address
+        user_agent: user_agent
+        region_code: region_code
+      properties:
+        user_id:
+          description: 用户ID（可选，匿名用户不提供）
+          format: uuid
+          type: string
+        session_id:
+          description: 会话ID
+          type: string
+        article_id:
+          description: 文章ID（某些事件类型必需）
+          format: uuid
+          type: string
+        event_type:
+          description: 事件类型
+          enum:
+          - view
+          - click
+          - like
+          - share
+          - bookmark
+          - follow
+          - block
+          - search
+          type: string
+        event_data:
+          description: 事件相关数据
+          example:
+            search_query: AI technology
+            search_results_count: 25
+          type: object
+        ip_address:
+          description: IP地址
+          type: string
+        user_agent:
+          description: 用户代理
+          type: string
+        region_code:
+          description: 地区代码
+          type: string
+        language_code:
+          description: 语言代码
+          type: string
+      required:
+      - event_type
+      type: object
+    Region:
+      example:
+        code: CN
+        name_local: 中国
+        languages:
+        - zh-CN
+        - en
+        timezone: Asia/Shanghai
+        name: China
+      properties:
+        code:
+          description: 地区代码
+          example: CN
+          type: string
+        name:
+          description: 地区英文名称
+          example: China
+          type: string
+        name_local:
+          description: 地区本地名称
+          example: 中国
+          type: string
+        timezone:
+          description: 默认时区
+          example: Asia/Shanghai
+          type: string
+        languages:
+          description: 主要语言
+          example:
+          - zh-CN
+          - en
+          items:
+            type: string
+          type: array
+      required:
+      - code
+      - name
+      - name_local
+      type: object
+    Language:
+      example:
+        code: zh-CN
+        name_local: 简体中文
+        name: Chinese (Simplified)
+        is_default: false
+        direction: ltr
+      properties:
+        code:
+          description: 语言代码
+          example: zh-CN
+          type: string
+        name:
+          description: 语言英文名称
+          example: Chinese (Simplified)
+          type: string
+        name_local:
+          description: 语言本地名称
+          example: 简体中文
+          type: string
+        direction:
+          description: 文字方向
+          enum:
+          - ltr
+          - rtl
+          example: ltr
+          type: string
+        is_default:
+          description: 是否为默认语言
+          example: false
+          type: boolean
+      required:
+      - code
+      - name
+      - name_local
+      type: object
+    _health_get_200_response:
+      example:
+        version: 1.0.0
+        request_id: request_id
+        status: ok
+        timestamp: 2024-01-01T00:00:00Z
+      properties:
+        status:
+          example: ok
+          type: string
+        timestamp:
+          example: 2024-01-01T00:00:00Z
+          format: date-time
+          type: string
+        version:
+          example: 1.0.0
+          type: string
+        request_id:
+          description: 请求唯一标识符
+          type: string
+      type: object
+    _api_v1_users__id__feed_get_200_response:
+      example:
+        total: 0
+        offset: 6
+        relevance_scores: "{}"
+        limit: 1
+        articles:
+        - null
+        - null
+      properties:
+        articles:
+          items:
+            $ref: '#/components/schemas/ArticleWithTranslation'
+          type: array
+        total:
+          description: 推荐文章总数
+          type: integer
+        offset:
+          description: 当前偏移量
+          type: integer
+        limit:
+          description: 每页数量
+          type: integer
+        relevance_scores:
+          description: 相关性分数说明
+          type: object
+      type: object
+    _api_v1_articles__id__translations_get_200_response:
+      example:
+        article_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        original_language: original_language
+        translations:
+        - article_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          summary: summary
+          language_code: en
+          updated_at: 2000-01-23T04:56:07.000+00:00
+          translated_at: 2000-01-23T04:56:07.000+00:00
+          translator: translator
+          quality_score: 0.85
+          created_at: 2000-01-23T04:56:07.000+00:00
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          title: title
+          content: content
+          tags:
+          - tags
+          - tags
+        - article_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          summary: summary
+          language_code: en
+          updated_at: 2000-01-23T04:56:07.000+00:00
+          translated_at: 2000-01-23T04:56:07.000+00:00
+          translator: translator
+          quality_score: 0.85
+          created_at: 2000-01-23T04:56:07.000+00:00
+          id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+          title: title
+          content: content
+          tags:
+          - tags
+          - tags
+      properties:
+        article_id:
+          format: uuid
+          type: string
+        original_language:
+          type: string
+        translations:
+          items:
+            $ref: '#/components/schemas/ArticleTranslation'
+          type: array
+      type: object
+    _api_v1_articles__id__translate_post_request:
+      properties:
+        target_language:
+          description: 目标语言代码
+          example: en
+          type: string
+        translation_mode:
+          default: full
+          description: 翻译模式
+          enum:
+          - title_only
+          - content_only
+          - full
+          type: string
+        quality_preference:
+          default: balanced
+          description: 质量偏好
+          enum:
+          - fast
+          - balanced
+          - high
+          type: string
+      required:
+      - target_language
+      type: object
+    _api_v1_articles__id__translate_post_202_response:
+      example:
+        task_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        status: queued
+        estimated_time: 0
+      properties:
+        task_id:
+          format: uuid
+          type: string
+        status:
+          example: queued
+          type: string
+        estimated_time:
+          description: 预计完成时间（秒）
+          type: integer
+      type: object
+    _api_v1_feedback_post_200_response:
+      example:
+        event_id: 046b6c7f-0b8a-43b9-b35d-6489e6daee91
+        status: recorded
+      properties:
+        event_id:
+          format: uuid
+          type: string
+        status:
+          example: recorded
+          type: string
+      type: object
+    _api_v1_regions_get_200_response:
+      example:
+        default_region: CN
+        regions:
+        - code: CN
+          name_local: 中国
+          languages:
+          - zh-CN
+          - en
+          timezone: Asia/Shanghai
+          name: China
+        - code: CN
+          name_local: 中国
+          languages:
+          - zh-CN
+          - en
+          timezone: Asia/Shanghai
+          name: China
+      properties:
+        regions:
+          items:
+            $ref: '#/components/schemas/Region'
+          type: array
+        default_region:
+          example: CN
+          type: string
+      type: object
+    _api_v1_languages_get_200_response:
+      example:
+        languages:
+        - code: zh-CN
+          name_local: 简体中文
+          name: Chinese (Simplified)
+          is_default: false
+          direction: ltr
+        - code: zh-CN
+          name_local: 简体中文
+          name: Chinese (Simplified)
+          is_default: false
+          direction: ltr
+        default_language: zh-CN
+      properties:
+        languages:
+          items:
+            $ref: '#/components/schemas/Language'
+          type: array
+        default_language:
+          example: zh-CN
+          type: string
+      type: object
+  securitySchemes:
+    ApiKeyAuth:
+      description: API密钥，用于认证和速率限制
+      in: header
+      name: X-API-Key
+      type: apiKey
+

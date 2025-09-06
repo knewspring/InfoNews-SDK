@@ -1,0 +1,13 @@
+# InfoNews.SDK.Model.HealthGet200Response
+
+## Properties
+
+Name | Type | Description | Notes
+------------ | ------------- | ------------- | -------------
+**Status** | **string** |  | [optional] 
+**Timestamp** | **DateTime** |  | [optional] 
+**VarVersion** | **string** |  | [optional] 
+**RequestId** | **string** | 请求唯一标识符 | [optional] 
+
+[[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
